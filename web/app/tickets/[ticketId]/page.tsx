@@ -206,47 +206,17 @@ export default function TicketDetailsPage() {
                             </h2>
 
                             <div className="space-y-2">
-                                <label className="text-xs text-white/50">
-                                    Status
-                                </label>
+                                <div>
+                                    <p className="text-xs text-white/50">Status</p>
+                                    <p className="mt-1 text-sm capitalize text-white/80">
+                                        {ticket.status.replaceAll("_", " ")}
+                                    </p>
+                                </div>
 
-                                <select
-                                    value={ticket.status}
-                                    onChange={(e) =>
-                                        handleStatusChange(
-                                            e.target.value as TicketStatus
-                                        )
-                                    }
-                                    disabled={updating}
-                                    className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40 disabled:opacity-50"
-                                >
-                                    <option value="open">Open</option>
-                                    <option value="in_progress">In Progress</option>
-                                    <option value="resolved">Resolved</option>
-                                    <option value="closed">Closed</option>
-                                </select>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-xs text-white/50">
-                                    Priority
-                                </label>
-
-                                <select
-                                    value={ticket.priority}
-                                    onChange={(e) =>
-                                        handlePriorityChange(
-                                            e.target.value as TicketPriority
-                                        )
-                                    }
-                                    disabled={updating}
-                                    className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm text-white outline-none focus:border-white/40 disabled:opacity-50"
-                                >
-                                    <option value="low">Low</option>
-                                    <option value="medium">Medium</option>
-                                    <option value="high">High</option>
-                                    <option value="urgent">Urgent</option>
-                                </select>
+                                <div>
+                                    <p className="text-xs text-white/50">Priority</p>
+                                    <p className="mt-1 text-sm capitalize text-white/80">{ticket.priority}</p>
+                                </div>
                             </div>
 
                             <div className="space-y-4 border-t border-white/10 pt-4">

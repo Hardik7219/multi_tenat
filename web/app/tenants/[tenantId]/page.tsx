@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams,useRouter } from "next/navigation";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 
@@ -16,36 +16,32 @@ import { TicketList } from "@/features/tickets/components/TicketList";
 
 function formatDate(date?: string) {
     if (!date) return "Not available";
-
     const parsed = new Date(date);
-
     if (Number.isNaN(parsed.getTime())) {
         return "Not available";
     }
-
     return parsed.toLocaleDateString("en-IN", {
         day: "2-digit",
         month: "short",
         year: "numeric",
     });
 }
+
+
+
 function TenantPage() {
     const params = useParams<{ tenantId: string }>();
-    const id = params.tenantId;
-
-    const { data: session } = useSession();
-
-    const user = session?.user;    
+    const id = params.tenantId; 
     const { status: sessionStatus } = useSession();
     const [showCreateModal, setShowCreateModal] = useState(false);
     const { tenant, loadTenant, loading, error } = useTenants();
+     const router = useRouter()
     const {
         filteredTickets,
         search,
         setSearch,
         statusFilter,
         createTicket,
-        fetchTenantTickets,
         setStatusFilter,
     } = useTickets(id);
     useEffect(() => {
@@ -191,8 +187,9 @@ function TenantPage() {
                                 tenantId={id}
                                 onSubmit={async (data) => {
                                     const res = await createTicket(data);
-                                    if (res.success) {
+                                    if (res.success && res.ticket?._id) {
                                         setShowCreateModal(false);
+                                        router.push(`/tickets/${res.ticket._id}`);
                                     }
                                     return res;
                                 }}
@@ -229,13 +226,6 @@ function TenantPage() {
                         <InfoCard label="Organization Name" value={tenant.name} />
 
                         <InfoCard label="Organization Slug" value={tenant.slug} />
-
-
-                        <InfoCard
-                            label="Creator Name"
-                            value={user?.name || "Not available"}
-                            mono
-                        />
 
                         <InfoCard
                             label="Subscription Plan"

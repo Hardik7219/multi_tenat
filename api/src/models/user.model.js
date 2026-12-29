@@ -16,6 +16,16 @@ const userSchema = new Schema({
         type: String,
         default: ""
     },
+    role: {
+        type: String,
+        enum: ["customer", "admin"],
+        default: "customer",
+    },
+    tenantId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Tenancy",
+        default: null,
+    },
 }, {
     timestamps: true
 })

@@ -26,7 +26,7 @@ async function resolveTicketAndAuth(ticketId, userId) {
         status: "active",
     }).lean();
 
-    const isCreator = ticket.createdBy.toString() === userId;
+    const isCreator = ticket.createdBy.toString() === String(userId);
 
     if (!membership && !isCreator) {
         return {
@@ -37,8 +37,10 @@ async function resolveTicketAndAuth(ticketId, userId) {
         };
     }
 
+    // Ticket creator is always treated as "customer" (even if they own the tenant)
+    // so the AI continues replying to their messages.
     let senderType = "customer";
-    if (membership) {
+    if (!isCreator && membership) {
         const agentRoles = ["owner", "admin", "agent"];
         senderType = agentRoles.includes(membership.role) ? "agent" : "customer";
     }

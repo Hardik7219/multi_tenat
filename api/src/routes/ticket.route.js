@@ -19,9 +19,9 @@ router.post("/", createTicket);
 
 router.get("/", fetchAllTickets);
 
-router.get("/:ticketId", fetchTicket);
+router.get("/tenanttickets/:tenantId", fetchTenantTickets);
 
-router.get("/tenanttickets/:tenantId",fetchTenantTickets);
+router.get("/:ticketId", fetchTicket);
 
 router.patch("/:ticketId", updateTicket);
 

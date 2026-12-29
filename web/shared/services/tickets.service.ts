@@ -48,7 +48,7 @@ export async function getTicket(ticketId: string,accessToken: string): Promise<T
     }
     return result.ticket;
 }
-export async function getTenantTicket(tenantId: string,accessToken: string): Promise<Ticket> {
+export async function getTenantTickets(tenantId: string,accessToken: string): Promise<Ticket[]> {
     console.log("get ticket",tenantId);
     
     const response = await fetch(`${url}/api/tickets/tenanttickets/${tenantId}`, {
@@ -60,7 +60,7 @@ export async function getTenantTicket(tenantId: string,accessToken: string): Pro
     console.log(result);
     
     if (!response.ok) {
-        throw new Error(result.message || "Failed to fetch ticket");
+        throw new Error(result.message || "Failed to fetch tickets");
     }
     return result.tickets;
 }

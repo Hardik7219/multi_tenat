@@ -4,9 +4,8 @@ import { generateAccessToken } from "../utils/jwtTokenGenerator.js";
 
 export const createUser = async (req, res) => {
     try {
-        console.log("hello");
-        
-        const { email, username, password, role, tenantId } = req.body;
+
+        const { email, username, password, tenantId } = req.body;
         if (!email || !username || !password) return res.status(400).json({ message: "fill all the fields" })
         const isExist = await User.findOne({ email });
         if (isExist) {
@@ -14,13 +13,21 @@ export const createUser = async (req, res) => {
         }
         const hashPass = await bcrypt.hash(password, 12)
         const user = await User.create({
-            username, 
-            email, 
+            username,
+            email,
             password: hashPass,
-            role: role || 'customer',
+            role: "customer",
             tenantId: tenantId || null
         })
-        return res.status(201).json({ user });
+        return res.status(201).json({
+            success: true,
+            user: {
+                id: user._id,
+                username: user.username,
+                email: user.email,
+                avatar: user.avatar
+            }
+        });
     } catch (error) {
         console.error(error);
         return res.status(500).json({ message: "failed to create user" })
@@ -35,7 +42,7 @@ export const loginUser = async (req, res) => {
 
         const user = await User.findOne({ email })
 
-        if (!user) {
+        if (!user || !user.password) {
             return res.status(401).json({
                 message: "Invalid email or password",
             });
@@ -67,11 +74,88 @@ export const loginUser = async (req, res) => {
     }
 }
 
-export async function deleteUser() {
+export async function fetchProfile(req, res) {
+    try {
+        const user = await User.findById(req.user.id)
+            .select("username email avatar role tenantId createdAt updatedAt")
+            .lean();
 
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        return res.status(200).json({
+            user: {
+                id: user._id.toString(),
+                username: user.username,
+                email: user.email,
+                avatar: user.avatar || "",
+                role: user.role || "customer",
+                tenantId: user.tenantId?.toString() || null,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+            },
+        });
+    } catch (error) {
+        console.error("FETCH PROFILE ERROR:", error);
+        return res.status(500).json({ message: "Failed to fetch profile" });
+    }
 }
 
+export async function updateProfile(req, res) {
+    try {
+        const { username } = req.body;
 
-export async function fetchProfile() {
+        if (typeof username !== "string" || !username.trim()) {
+            return res.status(400).json({ message: "Username is required" });
+        }
 
+        const cleanUsername = username.trim();
+        if (cleanUsername.length > 60) {
+            return res.status(400).json({ message: "Username must be 60 characters or less" });
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user.id,
+            { $set: { username: cleanUsername } },
+            { new: true, runValidators: true }
+        )
+            .select("username email avatar role tenantId createdAt updatedAt")
+            .lean();
+
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        return res.status(200).json({
+            message: "Profile updated successfully",
+            user: {
+                id: user._id.toString(),
+                username: user.username,
+                email: user.email,
+                avatar: user.avatar || "",
+                role: user.role || "customer",
+                tenantId: user.tenantId?.toString() || null,
+                createdAt: user.createdAt,
+                updatedAt: user.updatedAt,
+            },
+        });
+    } catch (error) {
+        console.error("UPDATE PROFILE ERROR:", error);
+        return res.status(500).json({ message: "Failed to update profile" });
+    }
+}
+
+export async function deleteUser(req, res) {
+    try {
+        const deleted = await User.findByIdAndDelete(req.user.id);
+        if (!deleted) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        return res.status(200).json({ message: "Account deleted successfully" });
+    } catch (error) {
+        console.error("DELETE USER ERROR:", error);
+        return res.status(500).json({ message: "Failed to delete account" });
+    }
 }

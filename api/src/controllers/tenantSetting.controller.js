@@ -61,6 +61,20 @@ async function verifyOwner(tenantId, userId) {
     return { tenant };
 }
 
+export async function requireTenantOwner(req, res, next) {
+    try {
+        const result = await verifyOwner(req.params.tenantId, req.user.id);
+        if (result.error) {
+            return res.status(result.status).json({ message: result.error });
+        }
+        req.tenant = result.tenant;
+        next();
+    } catch (error) {
+        console.error("VERIFY TENANT OWNER ERROR:", error);
+        return res.status(500).json({ message: "Failed to verify organization ownership" });
+    }
+}
+
 function validateSettingsPayload(body) {
     if (!body || typeof body !== "object" || Array.isArray(body)) {
         return "Invalid settings payload";
@@ -240,17 +254,19 @@ export async function getTenantDocuments(req, res) {
 
 export async function createTenantDocument(req, res) {
     try {
-        const result = await verifyOwner(req.params.tenantId, req.user.id);
-        if (!req.file) return res.status(400).json({ success: false, message: "File is required" });
-
-        if (result.error) {
-            if (req.file?.path) {
-                import("fs").then(({ unlinkSync }) => {
-                    try { unlinkSync(req.file.path); } catch (_) { }
-                });
+        if (!req.tenant) {
+            const result = await verifyOwner(req.params.tenantId, req.user.id);
+            if (result.error) {
+                if (req.file?.path) {
+                    import("fs").then(({ unlinkSync }) => {
+                        try { unlinkSync(req.file.path); } catch (_) { }
+                    });
+                }
+                return res.status(result.status).json({ message: result.error });
             }
-            return res.status(result.status).json({ message: result.error });
+            req.tenant = result.tenant;
         }
+        if (!req.file) return res.status(400).json({ success: false, message: "File is required" });
 
         if (req.file) {
             const { originalname, mimetype, size, path: filePath } = req.file;
@@ -316,7 +332,7 @@ export async function createTenantDocument(req, res) {
                     ).catch(() => { });
                 });
 
-            return; 
+            return;
         }
 
         const { originalName, storageKey, fileUrl, mimeType, size } = req.body;
@@ -393,7 +409,9 @@ export async function deleteTenantDocument(req, res) {
         if (!document) {
             return res.status(404).json({ message: "Document not found" });
         }
-
+        if (document.document?.storagePath) {
+            fs.unlink(document.document.storagePath).catch(() => { });
+        }
         if (document.document?.storageKey) {
             const filePath = path.resolve(
                 "uploads",

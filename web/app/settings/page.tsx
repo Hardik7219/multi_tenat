@@ -55,7 +55,14 @@ export default function SettingsPage() {
 
     useEffect(() => {
         if (!selectedTenantId && myTenants.length > 0) {
-            setSelectedTenantId(myTenants[0]._id);
+            const requestedId =
+                typeof window !== "undefined"
+                    ? new URLSearchParams(window.location.search).get("tenantId")
+                    : null;
+            const match = requestedId
+                ? myTenants.find((tenant) => tenant._id === requestedId)
+                : null;
+            setSelectedTenantId(match ? match._id : myTenants[0]._id);
         }
     }, [myTenants, selectedTenantId]);
 

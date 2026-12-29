@@ -1,4 +1,5 @@
 import { Tenancy } from "../models/tenancy.model.js";
+import { OrganizationMember } from "../models/OrganizationMember.model.js";
 import { User } from "../models/user.model.js";
 import { deleteTenantVectors } from "../services/rag.service.js";
 import fs from "fs/promises";
@@ -14,8 +15,6 @@ export async function createTenancy(req, res) {
                 message: "Organization name and slug are required",
             });
         }
-
-
         const existingTenancy = await Tenancy.findOne({ slug });
 
         if (existingTenancy) {
@@ -29,6 +28,18 @@ export async function createTenancy(req, res) {
             slug,
             createdBy: req.user.id,
         });
+
+        await OrganizationMember.updateOne(
+            { tenantId: tenancy._id, userId: req.user.id },
+            {
+                $setOnInsert: {
+                    role: "owner",
+                    status: "active",
+                    joinedAt: new Date(),
+                },
+            },
+            { upsert: true }
+        );
 
         return res.status(201).json({
             message: "Organization created successfully",
@@ -179,14 +190,12 @@ export async function deleteTenancy(req, res) {
             });
         }
         const tenant = await Tenancy.findById(tenantId);
-        if (req.user.id !== tenant.createdBy) {
+        if (!tenant.createdBy.equals(req.user.id)){
             return res.status(403).json({
                 message: "Unauthorized to update organization",
             });
         }
-
         const tenancy = await Tenancy.findByIdAndDelete(tenantId);
-        
         if (!tenancy) {
             return res.status(404).json({
                 message: "Organization not found",

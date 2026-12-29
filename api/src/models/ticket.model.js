@@ -21,12 +21,12 @@ const ticketSchema = new mongoose.Schema(
         },
         title: {
             type: String,
-            required: true,
+            default: "",
             trim: true,
         },
         description: {
             type: String,
-            required: true,
+            default: "",
             trim: true,
         },
 

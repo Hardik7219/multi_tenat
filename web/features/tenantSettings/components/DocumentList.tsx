@@ -5,7 +5,7 @@ import { FileText, Trash2 } from "lucide-react";
 
 import type {
     TenantDocument,
-} from "../../../shared/services/tenantSettings.service";
+} from "@/shared/types/tenantSetting.types";
 
 interface DocumentListProps {
     documents: TenantDocument[];

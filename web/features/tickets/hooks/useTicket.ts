@@ -13,6 +13,10 @@ import {
     deleteTicket as apiDeleteTicket,
 } from "../../../shared/services/tickets.service";
 
+/**
+ * Manages a single ticket detail view (load, update, and delete by `ticketId`).
+ * For ticket lists, filtering, stats, and creation, use `useTickets(tenantId?)` instead.
+ */
 export function useTicket(ticketId: string) {
     const { data: session, status: sessionStatus } = useSession();
     const accessToken = session?.user?.accessToken as string | undefined;
@@ -93,7 +97,9 @@ export function useTicket(ticketId: string) {
         }
 
         try {
+            setError("");
             await apiDeleteTicket(ticket._id, accessToken);
+            setTicket(null);
             return { success: true };
         } catch (err) {
             const message =

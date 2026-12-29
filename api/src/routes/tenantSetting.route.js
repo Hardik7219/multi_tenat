@@ -4,6 +4,7 @@ import { authenticate } from "../middleware/auth.middleware.js";
 import { uploadMiddleware, uploadErrorHandler } from "../middleware/upload.middleware.js";
 
 import {
+    requireTenantOwner,
     getTenantSettings,
     updateTenantSettings,
     getTenantDocuments,
@@ -25,7 +26,7 @@ router.get("/:tenantId/documents", getTenantDocuments);
 //   b) application/json with metadata only (external storage)
 router.post(
     "/:tenantId/documents",
-    /* your existing auth/permission middleware, */
+    requireTenantOwner,
     uploadMiddleware.single("file"),   // form field name = "file"
     createTenantDocument
 );

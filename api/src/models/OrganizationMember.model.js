@@ -17,7 +17,7 @@ const organizationMemberSchema = new mongoose.Schema(
             index: true,
         },
 
-        role: {
+        role: { 
             type: String,
             enum: ["owner", "admin", "agent"],
             required: true,

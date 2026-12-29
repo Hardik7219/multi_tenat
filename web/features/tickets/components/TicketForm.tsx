@@ -18,13 +18,20 @@ export function TicketForm({ onSubmit, onCancel,tenantId }: TicketFormProps) {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!title.trim() || !description.trim()) {
-            setError("Title and description are required");
+        const cleanTitle = title.trim();
+        const cleanDescription = description.trim();
+        if (!cleanTitle && !cleanDescription) {
+            setError("Please provide a title or description");
             return;
         }
         setLoading(true);
         setError("");
-        const res = await onSubmit({ title: title.trim(), description: description.trim(), priority,tenantId });
+        const res = await onSubmit({
+            title: cleanTitle,
+            description: cleanDescription,
+            priority,
+            tenantId,
+        });
         if (!res.success) {
             setError(res.error || "An unknown error occurred");
         }
@@ -51,7 +58,7 @@ export function TicketForm({ onSubmit, onCancel,tenantId }: TicketFormProps) {
                     className="w-full rounded-xl border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/25 focus:border-white/40 disabled:opacity-50"
                 />
             </div>
-            <div className="flex flex-col gap-2">
+            {/* <div className="flex flex-col gap-2">
                 <label className="text-sm font-medium text-white/80">Priority</label>
                 <select
                     value={priority}
@@ -64,7 +71,7 @@ export function TicketForm({ onSubmit, onCancel,tenantId }: TicketFormProps) {
                     <option value="high">High</option>
                     <option value="urgent">Urgent</option>
                 </select>
-            </div>
+            </div> */}
             {error && <div className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-400 border border-red-500/20">{error}</div>}
             <div className="mt-4 flex items-center justify-end gap-3">
                 <Button type="button" variant="ghost" onClick={onCancel} disabled={loading}>

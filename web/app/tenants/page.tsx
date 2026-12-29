@@ -8,8 +8,7 @@ import {
     Building2,
     Search,
     Plus,
-    Mail,
-    CalendarDays,
+
     X,
     RefreshCw,
     AlertCircle,
@@ -18,7 +17,7 @@ import {
 import { useTenants } from "../../features/tenants/hooks/useTenants";
 import { TenantForm } from "../../features/tenants/components/TenantForm";
 
-import { CreateTenantData, Tenant } from "../../shared/types";
+import { CreateTenantData } from "../../shared/types";
 import TenantList from "@/features/tenants/components/TenantList";
 
 export default function TenantsPage() {

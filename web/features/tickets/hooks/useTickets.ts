@@ -1,52 +1,48 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Ticket, TicketStatus, CreateTicketData, UpdateTicketData } from "../../../shared/types";
-import { getTickets, createTicket as apiCreateTicket, updateTicket as apiUpdateTicket, deleteTicket as apiDeleteTicket, fetchTenantTickets, getTenantTicket } from "../../../shared/services/tickets.service";
+import { getTickets, createTicket as apiCreateTicket, updateTicket as apiUpdateTicket, deleteTicket as apiDeleteTicket, getTenantTickets } from "../../../shared/services/tickets.service";
 import { useSession } from "next-auth/react";
 
-export function useTickets(tenantId :string) {
+/**
+ * Manages a list of tickets (all accessible tickets, or scoped to a single tenant when `tenantId` is provided).
+ * For a single ticket detail view, use `useTicket(ticketId)` instead.
+ */
+export function useTickets(tenantId?: string) {
     const [tickets, setTickets] = useState<Ticket[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [statusFilter, setStatusFilter] = useState<TicketStatus | "all">("all");
-
-    const { data: session } = useSession();
+    const { data: session, status: sessionStatus } = useSession();
     const accessToken = session?.user?.accessToken as string | undefined;
 
     const loadTickets = useCallback(async () => {
+        if (sessionStatus === "loading") return;
+
         if (!accessToken) {
+            setTickets([]);
             setLoading(false);
             return;
         }
         try {
             setLoading(true);
-
             setError("");
-            if (!tenantId) {
 
-                const data = await getTickets(accessToken);
+            const data = tenantId
+                ? await getTenantTickets(tenantId, accessToken)
+                : await getTickets(accessToken);
 
-                if (!Array.isArray(data)) {
-                    throw new Error("Invalid tickets response from server");
-                }
-
-                setTickets(data);;
+            if (!Array.isArray(data)) {
+                throw new Error("Invalid tickets response from server");
             }
-            else {
-                console.log("hello load ticker");
-                
-                const data = await getTenantTicket(tenantId, accessToken)
-                if (!Array.isArray(data)) {
-                    throw new Error("Invalid tickets response from server");
-                }
-                setTickets(data);
-            }
+
+            setTickets(data);
         } catch (err) {
             setError(err instanceof Error ? err.message : "Failed to load tickets");
         } finally {
             setLoading(false);
         }
-    }, [accessToken,tenantId]);
+    }, [accessToken, sessionStatus, tenantId]);
 
     useEffect(() => {
         loadTickets();
@@ -84,7 +80,6 @@ export function useTickets(tenantId :string) {
         if (!accessToken) return { success: false, error: "Not authenticated" };
         try {
             setError("");
-
             await apiDeleteTicket(id, accessToken);
             setTickets((current) => current.filter((t) => t._id !== id));
             return { success: true };
@@ -94,21 +89,7 @@ export function useTickets(tenantId :string) {
             return { success: false, error: msg };
         }
     };
-    const fetchTenantTickets = async (tenantId: string) => {
-        if (!accessToken) return { success: false, error: "Not authenticated" };
-        try {
-            const data = await getTenantTicket(tenantId, accessToken)
-            if (!Array.isArray(data)) {
-                throw new Error("Invalid tickets response from server");
-            }
-            setTickets(data);
-        } catch (err) {
-            const msg = err instanceof Error ? err.message : "Failed to delete ticket";
-            setError(msg);
-            return { success: false, error: msg };
-        }
 
-    }
     const filteredTickets = useMemo(() => {
         return tickets.filter((ticket) => {
             const matchesSearch =
@@ -132,7 +113,7 @@ export function useTickets(tenantId :string) {
         tickets,
         filteredTickets,
         stats,
-        loading,
+        loading: loading || sessionStatus === "loading",
         error,
         search,
         setSearch,
@@ -141,7 +122,6 @@ export function useTickets(tenantId :string) {
         createTicket,
         updateTicket,
         deleteTicket,
-        fetchTenantTickets,
         reload: loadTickets,
     };
 }

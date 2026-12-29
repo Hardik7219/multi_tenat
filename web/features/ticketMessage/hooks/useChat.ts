@@ -46,6 +46,16 @@ export function useChat({ ticketId, autoAnalyze = true }: UseChatOptions) {
             const result = await apiFetchMessages(ticketId, accessToken);
             setMessages(result.messages);
 
+            const lastMsg = result.messages[result.messages.length - 1];
+            if (lastMsg?.senderType === "customer") {
+                setAiTyping(true);
+                if (aiTypingTimerRef.current) clearTimeout(aiTypingTimerRef.current);
+                aiTypingTimerRef.current = setTimeout(() => {
+                    setAiTyping(false);
+                    aiTypingTimerRef.current = null;
+                }, 60_000);
+            }
+
             if (autoAnalyze && result.messages.length >= 0) {
                 const a = await apiAnalyze(ticketId, accessToken);
                 setAnalysis(a);
@@ -115,6 +125,10 @@ export function useChat({ ticketId, autoAnalyze = true }: UseChatOptions) {
             socket.emit("leave_ticket", { ticketId });
             socket.disconnect();
             socketRef.current = null;
+            if (aiTypingTimerRef.current) {
+                clearTimeout(aiTypingTimerRef.current);
+                aiTypingTimerRef.current = null;
+            }
         };
     }, [accessToken, ticketId]);
 
